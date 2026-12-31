@@ -134,6 +134,17 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .cf-btn svg{width:20px;height:20px}
 .cf-snd .on{display:none}.cf-snd[aria-pressed=true] .on{display:block}.cf-snd[aria-pressed=true] .off{display:none}
 
+/* Long-form grid */
+.long{margin-top:72px}
+.long h3{font-size:clamp(26px,3.4vw,40px);letter-spacing:-.03em;line-height:1.1;margin-top:14px}
+.lgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-top:28px}
+.lcard{padding:10px 10px 16px;border-radius:var(--r);background:linear-gradient(180deg,#14141a,#0c0c10);border:1px solid var(--line);transition:border-color .5s,box-shadow .5s,opacity .9s,transform .9s var(--ease)}
+.lcard:hover{border-color:rgba(255,255,255,.45);box-shadow:0 30px 60px -32px rgba(255,255,255,.3)}
+.lframe{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:linear-gradient(145deg,#1d1d23,#0d0d10 55%,#26262c)}
+.lframe video,.lframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain;background:#000}
+.lframe .soon{position:absolute;inset:0;display:grid;place-items:center;font:italic 24px 'Fraunces',serif;color:var(--muted)}
+.lcard p{margin:14px 8px 0;font-weight:600;font-size:17px}
+
 /* About Sriram */
 .about{display:grid;grid-template-columns:.8fr 1.2fr;gap:56px;align-items:center;margin-top:48px}
 .me-card{padding:12px 12px 22px;max-width:420px;width:100%}
@@ -195,6 +206,7 @@ footer h5{font-size:26px;max-width:400px;line-height:1.2}
 
 @media(max-width:980px){.hero-grid,.contact,.about{grid-template-columns:1fr}.stage{max-width:360px}.me-card{margin-inline:auto}}
 @media(max-width:900px){.grid3{grid-template-columns:1fr}}
+@media(max-width:760px){.lgrid{grid-template-columns:1fr}.long{margin-top:56px}}
 @media(max-width:700px){
 .wrap{width:calc(100% - 36px)}
 .hero{padding-top:112px}.hero .lead{font-size:16.5px;margin:20px 0 26px}
@@ -303,6 +315,10 @@ footer{padding-bottom:100px}
     <button class="cf-btn" id="prev" aria-label="Previous reel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="cf-btn cf-snd" id="snd" aria-label="Toggle sound" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
     <button class="cf-btn" id="next" aria-label="Next reel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="wrap long">
+    <div class="rv"><span class="eyebrow"><i></i>Long-form</span><h3>Stories made to be <span class="serif chrome-h">watched through.</span></h3></div>
+    <div class="lgrid" id="lgrid"></div>
   </div>
 </section>
 
@@ -459,6 +475,36 @@ $('cform').addEventListener('submit',e=>{
   window.open(wa,'_blank','noopener');
 });
 
+/* Long-form videos. Edit the titles here.
+   To use YouTube instead of a file, add yt:'VIDEO_ID' to that line. */
+const LONG=[
+  {title:'Long-form edit 1',src:'Long form 1.mp4'},
+  {title:'Long-form edit 2',src:'Long form 2.mp4'},
+  {title:'Long-form edit 3',src:'Long form 3.mp4'},
+  {title:'Long-form edit 4',src:'Long form 4.mp4'}
+];
+LONG.forEach((item,i)=>{
+  const card=document.createElement('div');
+  card.className='lcard rv';card.style.setProperty('--d',(i%2)*.1+'s');
+  card.innerHTML='<div class="lframe"></div><p></p>';
+  card.querySelector('p').textContent=item.title;
+  const frame=card.firstChild;
+  if(item.yt){
+    const f=document.createElement('iframe');
+    f.src='https://www.youtube-nocookie.com/embed/'+item.yt+'?rel=0';
+    f.title=item.title;f.loading='lazy';f.allowFullscreen=true;
+    f.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture';
+    frame.appendChild(f);
+  }else{
+    const v=document.createElement('video');
+    v.controls=true;v.playsInline=true;v.preload='metadata';v.setAttribute('aria-label',item.title);
+    v.onerror=()=>{frame.innerHTML='<span class="soon">Coming soon</span>'};
+    v.src=item.src+'#t=0.1';
+    frame.appendChild(v);
+  }
+  $('lgrid').appendChild(card);
+});
+
 /* 3D reel slider: 1.mp4 to 6.mp4 */
 (function(){
   const cf=$('cf'),N=6;
@@ -495,7 +541,10 @@ $('cform').addEventListener('submit',e=>{
   const go=t=>{target=Math.round(t);if(!raf)raf=requestAnimationFrame(tick)};
   $('prev').onclick=()=>go(target-1);
   $('next').onclick=()=>go(target+1);
-  $('snd').onclick=()=>{muted=!muted;$('snd').setAttribute('aria-pressed',!muted);vid(cur).muted=muted;if(!muted)play(cur)};
+  const setSound=on=>{muted=!on;$('snd').setAttribute('aria-pressed',on);vid(cur).muted=muted};
+  const longs=[...document.querySelectorAll('#lgrid video')];
+  $('snd').onclick=()=>{setSound(muted);if(!muted){longs.forEach(v=>v.pause());play(cur)}};
+  longs.forEach(v=>v.addEventListener('play',()=>{setSound(false);longs.forEach(o=>{if(o!==v)o.pause()})}));
   cf.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')go(target-1);if(e.key==='ArrowRight')go(target+1)});
 
   let down=false,moved=false,sx=0,sp=0;
